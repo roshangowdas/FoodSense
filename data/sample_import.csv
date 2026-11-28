@@ -1,0 +1,5 @@
+USN,Name,Department,Batch_Year,Food_Preference,Date,Meal,Food,Quantity_Prepared_g,Quantity_Consumed_g,Waste_Quantity_g,Meal_Taken
+1NC23CS001,Aarav CS2301,CS,2023,Non-Veg,2026-08-03,Morning,Lemon Rice,198,190,8,Yes
+1NC23CS002,Aditya CS2302,CS,2023,Veg,2026-08-03,Morning,Lemon Rice,178,155,23,Yes
+INVALID_NO_NAME,,CS,2023,Veg,2026-08-03,Morning,Lemon Rice,178,155,23,Yes
+1NC23CS003,Akash CS2303,CS,2023,Non-Veg,,,,,,,

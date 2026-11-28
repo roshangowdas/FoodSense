@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Python Virtual Environments & Cache
+venv/
+.venv/
+env/
+*/venv/
+*/.venv/
+__pycache__/
+*/__pycache__/
+*.py[cod]
+
+# Environment Secrets & Credentials (STRICTLY IGNORED)
+.env
+.env.*
+**/.env
+**/.env.*
+backend/.env
+frontend/.env
+frontend/.env.local
+!.env.example
+!**/.env.example
+
+# Production Builds
+dist/
+build/
+*/dist/
+*/build/
+
+# System & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
