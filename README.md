@@ -21,7 +21,17 @@
 <details open>
 <summary><b>Click to Expand / Collapse Navigation Menu</b></summary>
 
-* [⚡ **3D Interactive IoT Hardware & Connection Guide (Wiring & Physics)**](IOT_CONNECTIONS.md)
+* [⚡ **3D Interactive IoT Hardware & Connection Guide (Wiring & Physics)**](iot%20connection.md)
+* [📋 **Product Requirements Document (PRD)**](prd.md)
+* [🎨 **System & UI/UX Design Specification**](design.md)
+* [🌐 **Cyber-Physical Architecture Guide**](architecture.md)
+* [💾 **Database Schema & Data Dictionary**](database.md)
+* [📡 **Unified REST API Reference**](api.md)
+* [🤖 **Autonomous & Reactive Agent Architecture**](agents.md)
+* [💻 **Technical Project Implementation Guide**](project%20implementation.md)
+* [🚀 **Setup & Installation Walkthrough**](setup%20and%20installation.md)
+* [🛡️ **Authentication & Security Architecture**](authicantation%20&%20security.md)
+* [🔌 **System & Hardware Integrations Guide**](integrations.md)
 * [🌐 3D Cyber-Physical Architecture](#-3d-cyber-physical-architecture)
 * [⚡ End-to-End Sequence & State Machine](#-end-to-end-sequence--state-machine)
 * [🔌 Hardware Schematics & ESP32 Circuit](#-hardware-schematics--esp32-circuit)
