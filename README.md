@@ -21,6 +21,7 @@
 <details open>
 <summary><b>Click to Expand / Collapse Navigation Menu</b></summary>
 
+* [⚡ **3D Interactive IoT Hardware & Connection Guide (Wiring & Physics)**](IOT_CONNECTIONS.md)
 * [🌐 3D Cyber-Physical Architecture](#-3d-cyber-physical-architecture)
 * [⚡ End-to-End Sequence & State Machine](#-end-to-end-sequence--state-machine)
 * [🔌 Hardware Schematics & ESP32 Circuit](#-hardware-schematics--esp32-circuit)
