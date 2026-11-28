@@ -2,6 +2,22 @@
   <img src="./assets/banner.svg" width="100%" alt="FoodSense Banner" />
 </p>
 
+<!-- 🧭 SIDE-BY-SIDE INTERACTIVE NAVIGATION TAB BAR -->
+<p align="center">
+  <a href="./README.md"><img src="https://img.shields.io/badge/📖_README-Overview-1E293B?style=for-the-badge&logo=readme&logoColor=white" alt="README" /></a>
+  <a href="./prd.md"><img src="https://img.shields.io/badge/📋_PRD-Requirements-059669?style=for-the-badge&logo=googledocs&logoColor=white" alt="PRD" /></a>
+  <a href="./design.md"><img src="https://img.shields.io/badge/🎨_Design-UI%2FUX-2563EB?style=for-the-badge&logo=figma&logoColor=white" alt="Design" /></a>
+  <a href="./architecture.md"><img src="https://img.shields.io/badge/🌐_Architecture-5--Tier_CPS-7C3AED?style=for-the-badge&logo=diagramsdotnet&logoColor=white" alt="Architecture" /></a>
+  <a href="./database.md"><img src="https://img.shields.io/badge/💾_Database-MongoDB-0D9488?style=for-the-badge&logo=mongodb&logoColor=white" alt="Database" /></a>
+  <a href="./api.md"><img src="https://img.shields.io/badge/📡_API-REST_Reference-EA580C?style=for-the-badge&logo=postman&logoColor=white" alt="API" /></a>
+  <a href="./agents.md"><img src="https://img.shields.io/badge/🤖_Agents-Autonomous_AI-DC2626?style=for-the-badge&logo=openai&logoColor=white" alt="Agents" /></a>
+  <a href="./project%20implementation.md"><img src="https://img.shields.io/badge/💻_Implementation-Codebase-4F46E5?style=for-the-badge&logo=githubactions&logoColor=white" alt="Implementation" /></a>
+  <a href="./setup%20and%20installation.md"><img src="https://img.shields.io/badge/🚀_Setup-Install_Guide-0284C7?style=for-the-badge&logo=gnubash&logoColor=white" alt="Setup" /></a>
+  <a href="./authicantation%20&%20security.md"><img src="https://img.shields.io/badge/🛡️_Security-Auth_&_Isolation-D97706?style=for-the-badge&logo=auth0&logoColor=white" alt="Security" /></a>
+  <a href="./integrations.md"><img src="https://img.shields.io/badge/🔌_Integrations-Hardware_Bridge-0891B2?style=for-the-badge&logo=espressif&logoColor=white" alt="Integrations" /></a>
+  <a href="./iot%20connection.md"><img src="https://img.shields.io/badge/⚡_IoT_Hardware-3D_Wiring-E11D48?style=for-the-badge&logo=arduino&logoColor=white" alt="IoT Connection" /></a>
+</p>
+
 <p align="center">
   <a href="#-interactive-quick-jump"><img src="https://img.shields.io/badge/Architecture-3D%20Microservices-blueviolet?style=for-the-badge&logo=databricks&logoColor=white" alt="Microservices"></a>
   <a href="#-machine-learning--predictive-core"><img src="https://img.shields.io/badge/ML%20Engine-Scikit--Learn%20%2B%20FastAPI-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="ML Engine"></a>
@@ -16,10 +32,211 @@
 
 ---
 
-## 🧭 Interactive Quick Jump
+## 🧭 Interactive Documentation Suite (Side-by-Side Matrix)
+
+All system documentation files are available directly in the repository. Explore them side-by-side below:
+
+<table width="100%">
+  <tr>
+    <td width="50%" valign="top">
+      <div align="center">
+        <a href="prd.md">
+          <img src="https://img.shields.io/badge/Requirements-PRD-059669?style=for-the-badge&logo=googledocs&logoColor=white" alt="PRD" />
+        </a>
+        <h3><a href="prd.md">📋 Product Requirements (PRD)</a></h3>
+      </div>
+      <p>Defines the system scope, user personas, problem statement (35% food waste & unmetered water taps), functional requirements (FR), non-functional requirements (NFR), and boundaries.</p>
+      <ul>
+        <li><b>Personas:</b> Student vs. Mess Administrator</li>
+        <li><b>Targets:</b> Portion optimization & zero tap spillage</li>
+        <li><b>SLA:</b> &lt;200 ms inference, ±1 mL flow accuracy</li>
+      </ul>
+      <div align="center">
+        <a href="prd.md"><b>📖 Open prd.md ➔</b></a>
+      </div>
+    </td>
+    <td width="50%" valign="top">
+      <div align="center">
+        <a href="design.md">
+          <img src="https://img.shields.io/badge/UI%2FUX-Design%20Specs-2563EB?style=for-the-badge&logo=figma&logoColor=white" alt="Design" />
+        </a>
+        <h3><a href="design.md">🎨 UI/UX Design Specification</a></h3>
+      </div>
+      <p>Visual tokens, Emerald/Indigo palette, typography scale, responsive breakpoints, tactile student claim journey, executive dashboard KPIs, and physical dispenser ergonomics.</p>
+      <ul>
+        <li><b>Design Tokens:</b> Colors, shadows, borders, transitions</li>
+        <li><b>User Journeys:</b> Interactive Student & Admin flows</li>
+        <li><b>Ergonomics:</b> 165 mm nozzle clearance & splash containment</li>
+      </ul>
+      <div align="center">
+        <a href="design.md"><b>📖 Open design.md ➔</b></a>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <div align="center">
+        <a href="architecture.md">
+          <img src="https://img.shields.io/badge/System-5--Tier%20CPS-7C3AED?style=for-the-badge&logo=diagramsdotnet&logoColor=white" alt="Architecture" />
+        </a>
+        <h3><a href="architecture.md">🌐 Cyber-Physical Architecture</a></h3>
+      </div>
+      <p>5-tier cyber-physical topology bridging React 19, Express 5, FastAPI ML, ESP32 DevKit V1, and MongoDB Atlas. Includes end-to-end Mermaid sequence diagrams and failure modes.</p>
+      <ul>
+        <li><b>5 Tiers:</b> Presentation, Gateway, ML, Edge, Persistence</li>
+        <li><b>Sequence:</b> Millisecond-level telemetry loop</li>
+        <li><b>Resilience:</b> Microservice fallback & in-memory proxy</li>
+      </ul>
+      <div align="center">
+        <a href="architecture.md"><b>📖 Open architecture.md ➔</b></a>
+      </div>
+    </td>
+    <td width="50%" valign="top">
+      <div align="center">
+        <a href="database.md">
+          <img src="https://img.shields.io/badge/Database-Data%20Dictionary-0D9488?style=for-the-badge&logo=mongodb&logoColor=white" alt="Database" />
+        </a>
+        <h3><a href="database.md">💾 Database Schema & Dictionary</a></h3>
+      </div>
+      <p>Comprehensive schemas and data dictionary for <code>Student</code>, <code>DispensingRecord</code>, <code>MealHistory</code>, <code>Prediction</code>, and <code>WasteRecord</code> with indexing and aggregation pipelines.</p>
+      <ul>
+        <li><b>Data Models:</b> 5 core schemas with Mongoose ODM</li>
+        <li><b>Indexing:</b> B-Tree USN lookup & FIFO queue index</li>
+        <li><b>Analytics:</b> Waste aggregation & departmental pipelines</li>
+      </ul>
+      <div align="center">
+        <a href="database.md"><b>📖 Open database.md ➔</b></a>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <div align="center">
+        <a href="api.md">
+          <img src="https://img.shields.io/badge/API-REST%20Endpoints-EA580C?style=for-the-badge&logo=postman&logoColor=white" alt="API" />
+        </a>
+        <h3><a href="api.md">📡 Unified REST API Reference</a></h3>
+      </div>
+      <p>Full OpenAPI reference covering <code>/api/students</code>, <code>/api/predict</code>, <code>/api/dispense</code>, <code>/api/meals</code>, and <code>/api/admin</code> with JSON request/response envelopes and cURL examples.</p>
+      <ul>
+        <li><b>IoT Endpoints:</b> /request, /pending, /complete, /status</li>
+        <li><b>Status Codes:</b> 200 OK, 201 Created, 404, 409 Conflict</li>
+        <li><b>Testing:</b> Ready-to-run terminal cURL snippets</li>
+      </ul>
+      <div align="center">
+        <a href="api.md"><b>📖 Open api.md ➔</b></a>
+      </div>
+    </td>
+    <td width="50%" valign="top">
+      <div align="center">
+        <a href="agents.md">
+          <img src="https://img.shields.io/badge/Agents-Multi--Agent%20Core-DC2626?style=for-the-badge&logo=openai&logoColor=white" alt="Agents" />
+        </a>
+        <h3><a href="agents.md">🤖 Autonomous & Reactive Agents</a></h3>
+      </div>
+      <p>Multi-agent architecture featuring 4 cooperating routines: Predictive Intelligence Agent, Edge Hardware Dispatcher, Safety Watchdog Supervisor, and IoT Virtual Twin Simulator.</p>
+      <ul>
+        <li><b>Predictive Agent:</b> Real-time portion size inference</li>
+        <li><b>Edge Dispatcher:</b> ESP32 finite state machine & ISR</li>
+        <li><b>Supervisor:</b> 30s concurrency guard & 15s watchdog</li>
+      </ul>
+      <div align="center">
+        <a href="agents.md"><b>📖 Open agents.md ➔</b></a>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <div align="center">
+        <a href="project%20implementation.md">
+          <img src="https://img.shields.io/badge/Implementation-Codebase%20Guide-4F46E5?style=for-the-badge&logo=githubactions&logoColor=white" alt="Implementation" />
+        </a>
+        <h3><a href="project%20implementation.md">💻 Technical Project Implementation</a></h3>
+      </div>
+      <p>Code-level walkthrough of the entire system across React 19, Express 5, FastAPI ML, and ESP32 C++ Arduino firmware, including unit test and validation results.</p>
+      <ul>
+        <li><b>Frontend:</b> State sync, polling ticker, and audio cues</li>
+        <li><b>Backend:</b> FIFO queuing, MockStore, and deduplication</li>
+        <li><b>Firmware:</b> IRAM ISR pulse counter & relay loop</li>
+      </ul>
+      <div align="center">
+        <a href="project%20implementation.md"><b>📖 Open project implementation.md ➔</b></a>
+      </div>
+    </td>
+    <td width="50%" valign="top">
+      <div align="center">
+        <a href="setup%20and%20installation.md">
+          <img src="https://img.shields.io/badge/Deployment-Setup%20Guide-0284C7?style=for-the-badge&logo=gnubash&logoColor=white" alt="Setup" />
+        </a>
+        <h3><a href="setup%20and%20installation.md">🚀 Setup & Installation Guide</a></h3>
+      </div>
+      <p>Complete workstation setup from prerequisites (Node.js, Python, Arduino IDE), environment variable templates (.env), Arduino board flashing, to 1-click startup automation.</p>
+      <ul>
+        <li><b>Prerequisites:</b> Node v20+, Python 3.10+, Arduino IDE 2.x</li>
+        <li><b>1-Click Launch:</b> <code>start_all.bat</code> & <code>start_all.ps1</code></li>
+        <li><b>Verification:</b> Automated multi-department test runner</li>
+      </ul>
+      <div align="center">
+        <a href="setup%20and%20installation.md"><b>📖 Open setup and installation.md ➔</b></a>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <div align="center">
+        <a href="authicantation%20&%20security.md">
+          <img src="https://img.shields.io/badge/Security-Cyber%20%26%20Physical-D97706?style=for-the-badge&logo=auth0&logoColor=white" alt="Security" />
+        </a>
+        <h3><a href="authicantation%20&%20security.md">🛡️ Authentication & Security</a></h3>
+      </div>
+      <p>Dual-domain security framework: USN regex validation, role-based controls, zero-exposure credential isolation (.gitignore), 1kΩ/2kΩ voltage divider, and optocoupler galvanic isolation.</p>
+      <ul>
+        <li><b>Zero-Exposure:</b> Strict .gitignore isolating credentials</li>
+        <li><b>Electrical Safety:</b> 5V to 3.3V logic level shifting</li>
+        <li><b>Hardware Watchdog:</b> 15s hard pump cutoff protection</li>
+      </ul>
+      <div align="center">
+        <a href="authicantation%20&%20security.md"><b>📖 Open authicantation & security.md ➔</b></a>
+      </div>
+    </td>
+    <td width="50%" valign="top">
+      <div align="center">
+        <a href="integrations.md">
+          <img src="https://img.shields.io/badge/Integrations-Hardware%20Bridge-0891B2?style=for-the-badge&logo=espressif&logoColor=white" alt="Integrations" />
+        </a>
+        <h3><a href="integrations.md">🔌 System & Hardware Integrations</a></h3>
+      </div>
+      <p>Complete integration architecture mapping communication protocols between Frontend, Express API, FastAPI ML engine, MongoDB Atlas, and ESP32 DevKit V1 microcontrollers.</p>
+      <ul>
+        <li><b>Protocols:</b> HTTP REST, 2.4 GHz Wi-Fi, GPIO ISR</li>
+        <li><b>Microservices:</b> Reverse proxying & graceful fallbacks</li>
+        <li><b>Bulk Ingestion:</b> Multipart CSV student import engine</li>
+      </ul>
+      <div align="center">
+        <a href="integrations.md"><b>📖 Open integrations.md ➔</b></a>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" width="100%" valign="top">
+      <div align="center">
+        <a href="iot%20connection.md">
+          <img src="https://img.shields.io/badge/Hardware-3D%20IoT%20Wiring%20Guide-E11D48?style=for-the-badge&logo=arduino&logoColor=white" alt="IoT Hardware" />
+        </a>
+        <h3><a href="iot%20connection.md">⚡ 3D Interactive IoT Hardware & Connection Guide</a></h3>
+      </div>
+      <p align="center">Exhaustive hardware guide covering the 10 physical components (ESP32 DevKit V1, 1-channel relay, YF-S201 flow sensor, pump, battery, resistors), 3D isometric breadboard topology, wire-by-wire matrix, Ohm's law voltage divider physics, fluid plumbing, and calibration math.</p>
+      <div align="center">
+        <a href="iot%20connection.md"><b>📖 Open iot connection.md (Interactive 3D Wiring Guide) ➔</b></a>
+      </div>
+    </td>
+  </tr>
+</table>
+
+<br/>
 
 <details open>
-<summary><b>Click to Expand / Collapse Navigation Menu</b></summary>
+<summary><b>📑 Click to Expand / Collapse Full Table of Contents</b></summary>
 
 * [⚡ **3D Interactive IoT Hardware & Connection Guide (Wiring & Physics)**](iot%20connection.md)
 * [📋 **Product Requirements Document (PRD)**](prd.md)
