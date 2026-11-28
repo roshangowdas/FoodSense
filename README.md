@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=1,11,21&height=220&section=header&text=FoodSense&fontSize=52&fontAlignY=38&desc=Predictive%20Analytics%20%26%20ESP32%20Automatic%20Water%20Dispenser&descSize=18&descAlignY=58&fontColor=ffffff" width="100%" alt="FoodSense Header" />
+  <img src="./assets/banner.svg" width="100%" alt="FoodSense Banner" />
 </p>
 
 <p align="center">
