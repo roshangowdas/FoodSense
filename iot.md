@@ -17,7 +17,8 @@
   <a href="./setup%20and%20installation.md"><img src="https://img.shields.io/badge/🚀_Setup-Install_Guide-0284C7?style=for-the-badge&logo=gnubash&logoColor=white" alt="Setup" /></a>
   <a href="./authicantation%20&%20security.md"><img src="https://img.shields.io/badge/🛡️_Security-Auth_&_Isolation-D97706?style=for-the-badge&logo=auth0&logoColor=white" alt="Security" /></a>
   <a href="./integrations.md"><img src="https://img.shields.io/badge/🔌_Integrations-Hardware_Bridge-0891B2?style=for-the-badge&logo=espressif&logoColor=white" alt="Integrations" /></a>
-  <a href="./iot.md"><img src="https://img.shields.io/badge/⚡_IoT_Connection-Easy_Guide-E11D48?style=for-the-badge&logo=arduino&logoColor=white" alt="Easy IoT Guide" /></a>
+  <a href="./iot.md"><img src="https://img.shields.io/badge/⚡_Easy_IoT_Guide-Step--by--Step-10B981?style=for-the-badge&logo=arduino&logoColor=white" alt="Easy IoT Guide" /></a>
+  <a href="./iotcode.md"><img src="https://img.shields.io/badge/💻_IoT_Code-ESP32_Firmware-8B5CF6?style=for-the-badge&logo=cplusplus&logoColor=white" alt="IoT Code" /></a>
 </p>
 
 ---

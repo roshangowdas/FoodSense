@@ -17,6 +17,7 @@
   <a href="./integrations.md"><img src="https://img.shields.io/badge/🔌_Integrations-Hardware_Bridge-0891B2?style=for-the-badge&logo=espressif&logoColor=white" alt="Integrations" /></a>
   <a href="./iot.md"><img src="https://img.shields.io/badge/⚡_Easy_IoT_Guide-Step--by--Step-10B981?style=for-the-badge&logo=arduino&logoColor=white" alt="Easy IoT Guide" /></a>
   <a href="./iot%20connection.md"><img src="https://img.shields.io/badge/🌐_IoT_3D_Wiring-Physics_&_Math-E11D48?style=for-the-badge&logo=arduino&logoColor=white" alt="IoT Connection" /></a>
+  <a href="./iotcode.md"><img src="https://img.shields.io/badge/💻_IoT_Code-ESP32_Firmware-8B5CF6?style=for-the-badge&logo=cplusplus&logoColor=white" alt="IoT Code" /></a>
 </p>
 
 <!-- 🏷️ TECH STACK PILLS -->
@@ -41,7 +42,7 @@
 
 | 📖 Specifications & Core | ⚡ System & Hardware | 🚀 Operations & Runbooks |
 | :--- | :--- | :--- |
-| • [**Documentation Matrix**](#-complete-documentation-suite-side-by-side-matrix)<br/>• [**PRD Specification**](prd.md)<br/>• [**Design System**](design.md)<br/>• [**Cyber-Physical Architecture**](architecture.md)<br/>• [**Database Dictionary**](database.md) | • [**⚡ Easy IoT Connection Guide**](iot.md)<br/>• [**3D IoT Hardware & Physics**](iot%20connection.md)<br/>• [**Circuit Schematics**](#-hardware-schematics--esp32-circuit)<br/>• [**Sequence State Machine**](#-end-to-end-sequence--state-machine)<br/>• [**Predictive ML Core**](#-machine-learning--predictive-core) | • [**Unified REST API Reference**](#-unified-rest-api-reference)<br/>• [**Full-Stack Web Portal**](#-full-stack-web-platform)<br/>• [**Virtual Twin Simulator**](#-iot-hardware-simulator)<br/>• [**1-Click Launch Guide**](#-1-click-launch--setup-guide)<br/>• [**Security & Credentials**](#-security-gitignore--github-deployment) |
+| • [**Documentation Matrix**](#-complete-documentation-suite-side-by-side-matrix)<br/>• [**PRD Specification**](prd.md)<br/>• [**Design System**](design.md)<br/>• [**Cyber-Physical Architecture**](architecture.md)<br/>• [**Database Dictionary**](database.md) | • [**⚡ Easy IoT Connection Guide**](iot.md)<br/>• [**💻 ESP32 Firmware (iotcode.md)**](iotcode.md)<br/>• [**3D IoT Hardware & Physics**](iot%20connection.md)<br/>• [**Circuit Schematics**](#-hardware-schematics--esp32-circuit)<br/>• [**Sequence State Machine**](#-end-to-end-sequence--state-machine) | • [**Unified REST API Reference**](#-unified-rest-api-reference)<br/>• [**Full-Stack Web Portal**](#-full-stack-web-platform)<br/>• [**Virtual Twin Simulator**](#-iot-hardware-simulator)<br/>• [**1-Click Launch Guide**](#-1-click-launch--setup-guide)<br/>• [**Security & Credentials**](#-security-gitignore--github-deployment) |
 
 </div>
 
@@ -290,6 +291,22 @@ All system documentation files are available directly in the root repository. Br
         </ul>
         <div align="center">
           <a href="iot%20connection.md"><b>📖 Open iot connection.md (3D Deep-Dive) ➔</b></a>
+        </div>
+      </td>
+    </tr>
+    <!-- ROW 7: ESP32 FIRMWARE SOURCE CODE HERO CARD -->
+    <tr>
+      <td colspan="2" valign="top">
+        <div align="center">
+          <a href="iotcode.md">
+            <img src="https://img.shields.io/badge/Firmware-ESP32%20Dispenser%20Source%20Code-8B5CF6?style=for-the-badge&logo=cplusplus&logoColor=white" alt="ESP32 Code" />
+          </a>
+          <br/>
+          <b><a href="iotcode.md">💻 ESP32 Automatic Water Dispenser Firmware (iotcode.md)</a></b>
+        </div>
+        <p align="center">Complete copy-paste production C++ Arduino sketch for closed-loop water dispensing. Implements IRAM hardware interrupts on GPIO 4, active-LOW relay pump triggering on GPIO 26, 15-second safety watchdog, REST API job polling, and real-time MongoDB telemetry synchronization.</p>
+        <div align="center">
+          <a href="iotcode.md"><b>📖 Open iotcode.md (Full C++ Firmware & Flashing Guide) ➔</b></a>
         </div>
       </td>
     </tr>
