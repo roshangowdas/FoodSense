@@ -15,7 +15,8 @@
   <a href="./setup%20and%20installation.md"><img src="https://img.shields.io/badge/🚀_Setup-Install_Guide-0284C7?style=for-the-badge&logo=gnubash&logoColor=white" alt="Setup" /></a>
   <a href="./authicantation%20&%20security.md"><img src="https://img.shields.io/badge/🛡️_Security-Auth_&_Isolation-D97706?style=for-the-badge&logo=auth0&logoColor=white" alt="Security" /></a>
   <a href="./integrations.md"><img src="https://img.shields.io/badge/🔌_Integrations-Hardware_Bridge-0891B2?style=for-the-badge&logo=espressif&logoColor=white" alt="Integrations" /></a>
-  <a href="./iot%20connection.md"><img src="https://img.shields.io/badge/⚡_IoT_Hardware-3D_Wiring-E11D48?style=for-the-badge&logo=arduino&logoColor=white" alt="IoT Connection" /></a>
+  <a href="./iot.md"><img src="https://img.shields.io/badge/⚡_Easy_IoT_Guide-Step--by--Step-10B981?style=for-the-badge&logo=arduino&logoColor=white" alt="Easy IoT Guide" /></a>
+  <a href="./iot%20connection.md"><img src="https://img.shields.io/badge/🌐_IoT_3D_Wiring-Physics_&_Math-E11D48?style=for-the-badge&logo=arduino&logoColor=white" alt="IoT Connection" /></a>
 </p>
 
 <!-- 🏷️ TECH STACK PILLS -->
@@ -40,7 +41,7 @@
 
 | 📖 Specifications & Core | ⚡ System & Hardware | 🚀 Operations & Runbooks |
 | :--- | :--- | :--- |
-| • [**Documentation Matrix**](#-complete-documentation-suite-side-by-side-matrix)<br/>• [**PRD Specification**](prd.md)<br/>• [**Design System**](design.md)<br/>• [**Cyber-Physical Architecture**](architecture.md)<br/>• [**Database Dictionary**](database.md) | • [**3D IoT Hardware Guide**](iot%20connection.md)<br/>• [**Circuit Schematics**](#-hardware-schematics--esp32-circuit)<br/>• [**Sequence State Machine**](#-end-to-end-sequence--state-machine)<br/>• [**Predictive ML Core**](#-machine-learning--predictive-core)<br/>• [**Hardware Integrations**](integrations.md) | • [**Unified REST API Reference**](#-unified-rest-api-reference)<br/>• [**Full-Stack Web Portal**](#-full-stack-web-platform)<br/>• [**Virtual Twin Simulator**](#-iot-hardware-simulator)<br/>• [**1-Click Launch Guide**](#-1-click-launch--setup-guide)<br/>• [**Security & Credentials**](#-security-gitignore--github-deployment) |
+| • [**Documentation Matrix**](#-complete-documentation-suite-side-by-side-matrix)<br/>• [**PRD Specification**](prd.md)<br/>• [**Design System**](design.md)<br/>• [**Cyber-Physical Architecture**](architecture.md)<br/>• [**Database Dictionary**](database.md) | • [**⚡ Easy IoT Connection Guide**](iot.md)<br/>• [**3D IoT Hardware & Physics**](iot%20connection.md)<br/>• [**Circuit Schematics**](#-hardware-schematics--esp32-circuit)<br/>• [**Sequence State Machine**](#-end-to-end-sequence--state-machine)<br/>• [**Predictive ML Core**](#-machine-learning--predictive-core) | • [**Unified REST API Reference**](#-unified-rest-api-reference)<br/>• [**Full-Stack Web Portal**](#-full-stack-web-platform)<br/>• [**Virtual Twin Simulator**](#-iot-hardware-simulator)<br/>• [**1-Click Launch Guide**](#-1-click-launch--setup-guide)<br/>• [**Security & Credentials**](#-security-gitignore--github-deployment) |
 
 </div>
 
@@ -253,19 +254,42 @@ All system documentation files are available directly in the root repository. Br
         </div>
       </td>
     </tr>
-    <!-- ROW 6: FULL-WIDTH HARDWARE SHOWCASE -->
+    <!-- ROW 6 -->
     <tr>
-      <td colspan="2" valign="top">
+      <td valign="top">
+        <div align="center">
+          <a href="iot.md">
+            <img src="https://img.shields.io/badge/Hardware-Easy%20IoT%20Guide-10B981?style=for-the-badge&logo=arduino&logoColor=white" alt="Easy IoT Guide" />
+          </a>
+          <br/>
+          <b><a href="iot.md">⚡ Easy IoT Hardware Connection Guide</a></b>
+        </div>
+        <p>Beginner-friendly step-by-step assembly guide for connecting the 10 components on your desk. Features bird's eye ASCII schematics, resistor color guides, breadboard rows, and 60-second power-on checklists.</p>
+        <ul>
+          <li><b>Components:</b> ESP32, Relay, YF-S201, Pump, Battery, Resistors</li>
+          <li><b>Diagrams:</b> Breadboard row pinouts & fluid plumbing</li>
+          <li><b>Testing:</b> 4-step safe power-on & troubleshooting FAQ</li>
+        </ul>
+        <div align="center">
+          <a href="iot.md"><b>📖 Open iot.md (Easy Wiring Guide) ➔</b></a>
+        </div>
+      </td>
+      <td valign="top">
         <div align="center">
           <a href="iot%20connection.md">
             <img src="https://img.shields.io/badge/Hardware-3D%20IoT%20Wiring%20Guide-E11D48?style=for-the-badge&logo=arduino&logoColor=white" alt="IoT Hardware" />
           </a>
           <br/>
-          <b><a href="iot%20connection.md">⚡ 3D Interactive IoT Hardware & Connection Guide (The 10 Components)</a></b>
+          <b><a href="iot%20connection.md">🌐 3D Interactive IoT Hardware & Physics Guide</a></b>
         </div>
-        <p align="center">Exhaustive hardware guide covering the 10 physical components (ESP32 DevKit V1, 1-channel relay, YF-S201 flow sensor, pump, battery, resistors), 3D isometric breadboard topology, wire-by-wire matrix, Ohm's law voltage divider physics, fluid plumbing, and calibration math.</p>
+        <p>In-depth engineering reference covering 3D isometric circuit topology, wire-by-wire matrices, Hall-effect turbine electromagnetic physics, Ohm's law voltage divider math, and flow sensor calibration formulas.</p>
+        <ul>
+          <li><b>Physics:</b> Hall IC Lorentz force & optocoupled isolation</li>
+          <li><b>Math:</b> $5\text{V} \rightarrow 3.33\text{V}$ series divider calculation</li>
+          <li><b>Calibration:</b> Pulses-to-millilitres empirical tuning</li>
+        </ul>
         <div align="center">
-          <a href="iot%20connection.md"><b>📖 Open iot connection.md (Interactive 3D Wiring Guide) ➔</b></a>
+          <a href="iot%20connection.md"><b>📖 Open iot connection.md (3D Deep-Dive) ➔</b></a>
         </div>
       </td>
     </tr>
