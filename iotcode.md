@@ -1,4 +1,4 @@
-# ⚡ FoodSense — ESP32 Automatic Water Dispenser Firmware (`iotcode.md`)
+﻿# ⚡ FoodSense — ESP32 Automatic Water Dispenser Firmware (`iotcode.md`)
 
 <p align="center">
   <img src="./assets/banner.svg" width="100%" alt="FoodSense IoT Banner" />
@@ -32,7 +32,7 @@ This file (`iotcode.md`) contains the **complete, production-tested C++ Arduino 
 2. **REST API Polling:** Constantly queries `GET /api/dispense/pending` every $1.5\,\text{s}$ to check if a student requested water from the web dashboard.
 3. **Hardware Interrupt Pulse Counting:** Listens on **GPIO 4** via a microsecond-fast **Interrupt Service Routine (ISR)** in internal RAM (`IRAM_ATTR`). Every turn of the YF-S201 turbine triggers an interrupt, ensuring zero missed pulses.
 4. **Relay Control:** Sets **GPIO 26** to `LOW` (Active-LOW relay) to turn on the pump, and pulls it `HIGH` to immediately shut off the pump when the target volume is reached.
-5. **15-Second Safety Watchdog:** Automatically cuts power to the pump if $15\,\text{s}$ elapse (prevents pump burnout or container drainage if tubing is blocked).
+5. **30-Second Safety Watchdog & 4-Second No-Flow Cutoff:** Automatically cuts power to the pump if $30\,\text{s}$ elapse or if no flow pulses are detected for $4\,\text{s}$ (prevents dry-run burnout or container drainage).
 6. **Backend Telemetry Callback:** Sends `POST /api/dispense/complete` with the exact measured millilitres to update MongoDB Atlas.
 7. **Local Web Server (Emergency Stop):** Runs an onboard HTTP server on port 80 allowing direct `/dispense`, `/status`, and `/stop` commands.
 
@@ -43,7 +43,7 @@ This file (`iotcode.md`) contains the **complete, production-tested C++ Arduino 
 | Peripheral | Connected Pin | ESP32 GPIO | Logic Type | Safety Requirement |
 | :--- | :--- | :---: | :---: | :--- |
 | **Relay Module** | `IN` Terminal | **GPIO 26** | Digital Output (Active-LOW) | Keep LOW during dispense; HIGH when idle. |
-| **YF-S201 Flow Sensor** | Yellow Wire (`Signal`) | **GPIO 4** | Hardware Interrupt (`RISING`) | **MUST pass through $1\,\text{k}\Omega / 2\,\text{k}\Omega$ voltage divider!** |
+| **YF-S201 Flow Sensor** | Yellow Wire (`Signal`) | **GPIO 4** | Hardware Interrupt (`RISING`) | **MUST pass through $1\,\text{k}\Omega / 1.8\,\text{k}\Omega$ voltage divider!** |
 | **Onboard Blue LED** | Integrated LED | **GPIO 2** | Digital Output | Solid when dispensing; blinking when connecting. |
 | **Common Ground** | Battery $(-)$ & Sensor GND | **GND** | 0V Reference | All grounds must meet on breadboard blue rail. |
 
@@ -56,34 +56,43 @@ You can copy the code below directly into the **Arduino IDE** and upload it to y
 ```cpp
 /*
   ===================================================================================
-  FoodSense - Automatic Water Dispenser (ESP32 Firmware)
+  FoodSense - Automatic Water Dispenser (ESP32 Firmware - Reviewed & Hardened)
   ===================================================================================
-  
-  System Description:
-  Automated closed-loop drinking water dispenser integrated with the FoodSense platform.
-  - Receives ML-predicted portion demand for a validated student USN.
-  - Drives DC water pump via relay module on GPIO 26.
-  - Measures real-time water volume via YF-S201 Hall-effect flow sensor interrupts on GPIO 4.
-  - Automatically shuts off pump once the target millilitres (mL) are reached.
-  - Safety cutoff watchdog prevents pump overrun or dry-run damage (15s cutoff).
-  - Reports actual dispensed volume to backend database (DispensingRecord & MealHistory).
 
-  Hardware Connections (ESP32 DevKit V1):
+  System Description:
+  Automated closed-loop drinking water dispenser integrated with the FoodSense MERN
+  platform.
+  - Polls backend GET /api/dispense/pending (and accepts direct POST /dispense).
+  - Drives a 12V DC water pump via a 5V relay module on GPIO 26.
+  - Measures real-time water volume via YF-S201 Hall-effect flow sensor on GPIO 4.
+  - Automatically shuts off pump at target millilitres (mL).
+  - Safety protections:
+      * Glitch-free boot (pump forced OFF before pinMode OUTPUT)
+      * Max single-session volume cap (500 mL, matching backend)
+      * Max dispensing runtime watchdog (30 seconds)
+      * No-flow / dry-run / disconnected-sensor detection (4 seconds)
+      * Emergency stop endpoint (/stop) with backend sync
+      * Duplicate job protection & automatic completion sync retry
+
+  Hardware Connections (ESP32 DevKit V1 - 30-pin):
   -----------------------------------------------------------------------------------
-  Pin Name           ESP32 GPIO   Connected Device              Description
+  Pin Name           ESP32 GPIO   Connected Device              Notes
   -----------------------------------------------------------------------------------
-  PUMP_RELAY_PIN     GPIO 26      Relay Module IN               Controls 5V/12V DC Pump
-  FLOW_SENSOR_PIN    GPIO 4       YF-S201 Signal (Yellow Wire)  Pulse Interrupt Input (3.3V)
-  STATUS_LED_PIN     GPIO 2       Onboard Blue LED              Status / Activity Indicator
-  GND                GND          Common Ground                 Connected to Power Supply GND
+  PUMP_RELAY_PIN     GPIO 26      5V Relay Module IN            Active-LOW (default)
+  FLOW_SENSOR_PIN    GPIO 4       YF-S201 Yellow (Signal)       Via 1k + 1.8k divider!
+  STATUS_LED_PIN     GPIO 2       Onboard Blue LED              Status Indicator
+  GND                GND          Common Ground                 ESP32 + 5V + 12V GND
   -----------------------------------------------------------------------------------
 
   ELECTRICAL SAFETY WARNING:
-  1. The YF-S201 flow sensor requires 5V VCC. Its yellow signal wire outputs 5V pulses!
-     DO NOT connect 5V signal directly to ESP32 (3.3V max). Use a simple voltage divider:
-     Flow Yellow Wire -> [ 1k Ohm ] -> Junction (GPIO 4) -> [ 2k Ohm ] -> GND.
-  2. NEVER power the water pump directly from ESP32 pins. Use an external battery.
-  3. Ensure a COMMON GROUND between the external battery (-) and ESP32 GND.
+  1. YF-S201 requires 5V VCC (Red wire) and GND (Black wire). Its Yellow signal wire
+     outputs ~5V pulses. NEVER connect it directly to ESP32 GPIO 4 (3.3V max)!
+     Use the 1k Ohm + 1.8k Ohm voltage divider:
+       YF-S201 Yellow ---> [ 1k Ohm ] ---> GPIO 4 ---> [ 1.8k Ohm ] ---> GND
+     Calculated max voltage at GPIO 4: 5V * (1.8 / (1.0 + 1.8)) = 3.21V (Safe <= 3.3V).
+  2. NEVER power the 12V DC pump from the ESP32. Use the 12V DC adapter through
+     the relay COM and NO terminals.
+  3. Connect ESP32 GND, Relay GND, YF-S201 Black, and 12V Adapter (-) to a COMMON GND.
   ===================================================================================
 */
 
@@ -93,95 +102,143 @@ You can copy the code below directly into the **Arduino IDE** and upload it to y
 #include <ArduinoJson.h>
 
 // ===================================================================================
-// Configuration Parameters (EDIT THESE 3 LINES FOR YOUR SETUP!)
+// Configuration Parameters (EDIT THESE BEFORE UPLOADING)
 // ===================================================================================
 
-// 1. Your 2.4 GHz Wi-Fi Network Name & Password
+// 1. Wi-Fi Credentials (ESP32 only supports 2.4 GHz Wi-Fi)
 const char* WIFI_SSID     = "YOUR_WIFI_SSID";
 const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
 
-// 2. Your Laptop's IPv4 Address on the same Wi-Fi network (Port 5000)
-// To find your laptop IP: Open terminal and run 'ipconfig' (e.g., http://192.168.1.150:5000/api)
+// 2. Backend API Base URL
+// Replace with your computer's local IPv4 address (run `ipconfig` in Windows)
+// Example: "http://192.168.1.50:5000/api"
 const char* BACKEND_API_URL = "http://192.168.1.100:5000/api";
 
-// ===================================================================================
-// Hardware Pin & Calibration Settings
-// ===================================================================================
+// 3. Hardware Pin Assignments
+#define PUMP_RELAY_PIN     26   // Relay IN pin
+#define FLOW_SENSOR_PIN    4    // YF-S201 Signal via voltage divider (1k + 1.8k)
+#define STATUS_LED_PIN     2    // Onboard blue LED on ESP32 DevKit V1
 
-#define PUMP_RELAY_PIN     26   // Safe GPIO for Relay control
-#define FLOW_SENSOR_PIN    4    // Interrupt-capable GPIO for YF-S201 flow sensor
-#define STATUS_LED_PIN     2    // Onboard status LED
-
-// Relay Trigger Logic (Active-LOW: setting LOW turns pump ON)
+// 4. Relay Trigger Logic
+// Most 5V optocoupler relay modules are Active-LOW (LOW = Pump ON, HIGH = Pump OFF).
+// Change to false if your relay turns ON when GPIO 26 is HIGH.
 const bool RELAY_ACTIVE_LOW = true;
 
-// Flow Sensor Calibration Factor (Pulses Per Litre)
-// Standard YF-S201 nominal is ~450 pulses/L (~4.5 pulses per 10 mL).
+// 5. Flow Sensor Calibration Factor (Pulses Per Litre)
+// Standard YF-S201 nominal is ~450 pulses/L (0.45 pulses/mL).
+// Measure 200 mL into a measuring cup and adjust if needed.
 float PULSES_PER_LITRE = 450.0;
 
-// Safety Limits
-const float MAX_SAFE_VOLUME_ML          = 500.0;   // Maximum allowed volume in a single session
-const unsigned long MAX_DISPENSE_TIME_MS = 15000;   // Watchdog: 15s max pump run time
+// 6. Safety Limits
+const float MAX_SAFE_VOLUME_ML             = 500.0; // Matches backend MAX_DISPENSE_LIMIT
+const unsigned long MAX_DISPENSE_TIME_MS   = 30000; // 30s max pump runtime watchdog
+const unsigned long NO_FLOW_TIMEOUT_MS     = 4000;  // 4s max without flow pulses
 
-// Polling interval when idle (milliseconds)
-const unsigned long POLL_INTERVAL_MS = 1500;
+// 7. Timing Intervals
+const unsigned long POLL_INTERVAL_MS       = 1500;  // Poll backend every 1.5s when idle
+const unsigned long WIFI_RETRY_INTERVAL_MS = 10000; // Retry Wi-Fi every 10s if dropped
+const unsigned long SYNC_RETRY_INTERVAL_MS = 5000;  // Retry failed backend sync every 5s
 
 // ===================================================================================
-// Global State Machine & Variables
+// Global Variables & State Machine
 // ===================================================================================
 
 enum DispenserState {
   STATE_IDLE,
   STATE_DISPENSING,
-  STATE_STOPPING,
   STATE_COMPLETE,
-  STATE_ERROR_TIMEOUT
+  STATE_ERROR_TIMEOUT,
+  STATE_ERROR_NO_FLOW,
+  STATE_ERROR_STOPPED
 };
 
 DispenserState currentState = STATE_IDLE;
 
-// Interrupt flow sensor pulse counter (Must be volatile!)
+// Interrupt-safe flow sensor pulse counter
 volatile unsigned long pulseCount = 0;
+portMUX_TYPE pulseMux = portMUX_INITIALIZER_UNLOCKED;
 
 // Active job parameters
-String currentDispensingId = "";
-String currentUsn          = "";
-float targetVolume_mL      = 0.0;
-float actualVolume_mL      = 0.0;
+String currentDispensingId   = "";
+String currentUsn            = "";
+String lastHandledId         = ""; // Prevents duplicate execution of same job
+float targetVolume_mL        = 0.0;
+float actualVolume_mL        = 0.0;
 unsigned long dispenseStartTime = 0;
+unsigned long lastPulseTime     = 0;
+unsigned long lastObservedPulses = 0;
 unsigned long lastPollTime      = 0;
+unsigned long lastWifiRetryTime = 0;
 
-// Local Web Server for direct push commands (Port 80)
+// Pending backend sync buffer (in case Wi-Fi drops right when dispensing finishes)
+struct PendingSync {
+  bool hasPending;
+  String dispensingId;
+  String usn;
+  float actualQuantity;
+  bool success;
+  unsigned long lastAttemptMs;
+};
+PendingSync pendingSync = { false, "", "", 0.0, false, 0 };
+
+// Local HTTP Web Server (Port 80) for /dispense, /status, /stop
 WebServer localServer(80);
 
 // ===================================================================================
-// Interrupt Service Routine (ISR) - Runs in high-speed IRAM
+// Interrupt Service Routine (ISR)
 // ===================================================================================
 void IRAM_ATTR pulseCounterISR() {
+  portENTER_CRITICAL_ISR(&pulseMux);
   pulseCount++;
+  portEXIT_CRITICAL_ISR(&pulseMux);
+}
+
+// Safely read pulseCount from main loop
+unsigned long readPulseCount() {
+  portENTER_CRITICAL(&pulseMux);
+  unsigned long count = pulseCount;
+  portEXIT_CRITICAL(&pulseMux);
+  return count;
+}
+
+// Safely reset pulseCount
+void resetPulseCount() {
+  portENTER_CRITICAL(&pulseMux);
+  pulseCount = 0;
+  portEXIT_CRITICAL(&pulseMux);
 }
 
 // ===================================================================================
 // Hardware Control Helpers
 // ===================================================================================
 
-void setPump(bool state) {
-  if (state) {
-    // Turn Pump ON (Active-LOW: LOW = ON)
+void setPump(bool turnOn) {
+  if (turnOn) {
     digitalWrite(PUMP_RELAY_PIN, RELAY_ACTIVE_LOW ? LOW : HIGH);
     digitalWrite(STATUS_LED_PIN, HIGH);
-    Serial.println("[PUMP] Activated (Water flowing...)");
+    Serial.println("[PUMP] ON (Relay energized)");
   } else {
-    // Turn Pump OFF (Active-LOW: HIGH = OFF)
     digitalWrite(PUMP_RELAY_PIN, RELAY_ACTIVE_LOW ? HIGH : LOW);
     digitalWrite(STATUS_LED_PIN, LOW);
-    Serial.println("[PUMP] Deactivated (Pump stopped)");
+    Serial.println("[PUMP] OFF (Relay de-energized)");
   }
 }
 
 float calculateVolumeML(unsigned long pulses) {
-  if (PULSES_PER_LITRE <= 0) return 0.0;
-  return (float(pulses) * 1000.0) / PULSES_PER_LITRE;
+  if (PULSES_PER_LITRE <= 0.0f) return 0.0f;
+  return (float(pulses) * 1000.0f) / PULSES_PER_LITRE;
+}
+
+const char* stateToString(DispenserState s) {
+  switch (s) {
+    case STATE_IDLE:          return "Idle";
+    case STATE_DISPENSING:    return "Dispensing";
+    case STATE_COMPLETE:      return "Completing";
+    case STATE_ERROR_TIMEOUT: return "Error_Timeout";
+    case STATE_ERROR_NO_FLOW: return "Error_NoFlow";
+    case STATE_ERROR_STOPPED: return "Error_Stopped";
+    default:                  return "Unknown";
+  }
 }
 
 // ===================================================================================
@@ -193,38 +250,57 @@ void connectToWiFi() {
 
   Serial.print("[WiFi] Connecting to: ");
   Serial.println(WIFI_SSID);
+
   WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.persistent(false);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
-  unsigned long startAttemptTime = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - startAttemptTime < 10000) {
-    delay(500);
+  unsigned long startAttempt = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - startAttempt < 10000) {
+    delay(250);
+    digitalWrite(STATUS_LED_PIN, !digitalRead(STATUS_LED_PIN));
     Serial.print(".");
-    digitalWrite(STATUS_LED_PIN, !digitalRead(STATUS_LED_PIN)); // Flash LED while connecting
   }
 
+  digitalWrite(STATUS_LED_PIN, LOW);
+
   if (WiFi.status() == WL_CONNECTED) {
-    digitalWrite(STATUS_LED_PIN, LOW);
-    Serial.println("\n[WiFi] Connected successfully!");
+    Serial.println("\n[WiFi] Connected!");
     Serial.print("[WiFi] ESP32 IP Address: ");
     Serial.println(WiFi.localIP());
   } else {
-    digitalWrite(STATUS_LED_PIN, LOW);
-    Serial.println("\n[WiFi] Connection failed! Will retry in background...");
+    Serial.println("\n[WiFi] Connection failed. Will retry in background...");
+  }
+}
+
+void maintainWiFi() {
+  if (WiFi.status() == WL_CONNECTED) return;
+
+  if (millis() - lastWifiRetryTime >= WIFI_RETRY_INTERVAL_MS) {
+    lastWifiRetryTime = millis();
+    Serial.println("[WiFi] Disconnected. Attempting reconnect...");
+    WiFi.disconnect(false);
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   }
 }
 
 // ===================================================================================
-// Backend Communication (HTTP REST)
+// Backend Communication (MERN REST API)
 // ===================================================================================
 
-// Poll backend for pending dispensing jobs
 void checkPendingJob() {
   if (WiFi.status() != WL_CONNECTED) return;
+  if (pendingSync.hasPending) return; // Sync previous result before taking a new job
 
+  WiFiClient client;
   HTTPClient http;
   String url = String(BACKEND_API_URL) + "/dispense/pending";
-  http.begin(url);
+
+  if (!http.begin(client, url)) {
+    Serial.println("[HTTP Error] Failed to initialize /dispense/pending request.");
+    return;
+  }
   http.setTimeout(2500);
 
   int httpCode = http.GET();
@@ -235,70 +311,115 @@ void checkPendingJob() {
 
     if (!error && doc["success"] == true && doc["hasJob"] == true) {
       JsonObject job = doc["job"];
-      currentDispensingId = job["dispensingId"].as<String>();
-      currentUsn          = job["usn"].as<String>();
-      float targetQty     = job["targetQuantity"].as<float>();
+      String jobId   = job["dispensingId"].as<String>();
+      String usn     = job["usn"].as<String>();
+      float target   = job["targetQuantity"].as<float>();
+
+      // Guard against duplicate execution of a job already handled
+      if (jobId.length() > 0 && jobId == lastHandledId) {
+        Serial.printf("[DUPLICATE GUARD] Skipping already-handled job ID: %s\n", jobId.c_str());
+        http.end();
+        return;
+      }
 
       Serial.println("\n=======================================================");
-      Serial.printf("[JOB RECEIVED] ID: %s | USN: %s | Target: %.1f mL\n", 
-                    currentDispensingId.c_str(), currentUsn.c_str(), targetQty);
+      Serial.printf("[JOB RECEIVED] ID: %s | USN: %s | Target: %.1f mL\n",
+                    jobId.c_str(), usn.c_str(), target);
       Serial.println("=======================================================");
 
-      startDispensing(currentDispensingId, currentUsn, targetQty);
+      startDispensing(jobId, usn, target);
     }
+  } else if (httpCode < 0) {
+    Serial.printf("[HTTP Warning] Backend unreachable (%s)\n", http.errorToString(httpCode).c_str());
+  } else if (httpCode != 200) {
+    Serial.printf("[HTTP Warning] /dispense/pending returned HTTP %d\n", httpCode);
   }
+
   http.end();
 }
 
-// Report final dispensing measurement to backend
-void reportCompletion(String dispensingId, String usn, float actualQty, bool success) {
+bool sendCompletionToBackend(const String& dispensingId, const String& usn, float actualQty, bool success) {
   if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("[HTTP Warning] Cannot sync with backend - WiFi disconnected.");
-    return;
+    Serial.println("[HTTP Warning] Wi-Fi disconnected. Queuing completion sync for retry.");
+    return false;
   }
 
+  WiFiClient client;
   HTTPClient http;
   String url = String(BACKEND_API_URL) + "/dispense/complete";
-  http.begin(url);
+
+  if (!http.begin(client, url)) {
+    Serial.println("[HTTP Error] Failed to initialize /dispense/complete request.");
+    return false;
+  }
   http.addHeader("Content-Type", "application/json");
+  http.setTimeout(3500);
 
   StaticJsonDocument<256> doc;
   doc["dispensingId"]   = dispensingId;
   doc["usn"]            = usn;
-  doc["actualQuantity"] = actualQty;
+  doc["actualQuantity"] = round(actualQty * 10.0f) / 10.0f; // 1 decimal place
   doc["status"]         = success ? "Completed" : "Failed";
 
   String requestBody;
   serializeJson(doc, requestBody);
 
-  Serial.println("[HTTP POST] Reporting final measurement to backend: " + requestBody);
+  Serial.println("[HTTP POST] Syncing with backend: " + requestBody);
   int httpCode = http.POST(requestBody);
+  http.end();
 
   if (httpCode == 200 || httpCode == 201) {
-    Serial.println("[HTTP Success] Backend synchronized successfully. DispensingRecord updated!");
-  } else {
-    Serial.printf("[HTTP Error] Backend sync failed with response code: %d\n", httpCode);
+    Serial.println("[HTTP Success] MongoDB DispensingRecord updated!");
+    return true;
   }
-  http.end();
+
+  Serial.printf("[HTTP Error] Sync failed (HTTP %d). Will retry automatically.\n", httpCode);
+  return false;
+}
+
+void reportOrQueueCompletion(const String& dispensingId, const String& usn, float actualQty, bool success) {
+  lastHandledId = dispensingId;
+  if (!sendCompletionToBackend(dispensingId, usn, actualQty, success)) {
+    pendingSync.hasPending     = true;
+    pendingSync.dispensingId   = dispensingId;
+    pendingSync.usn            = usn;
+    pendingSync.actualQuantity = actualQty;
+    pendingSync.success        = success;
+    pendingSync.lastAttemptMs  = millis();
+  }
+}
+
+void processPendingSync() {
+  if (!pendingSync.hasPending) return;
+  if (WiFi.status() != WL_CONNECTED) return;
+
+  if (millis() - pendingSync.lastAttemptMs >= SYNC_RETRY_INTERVAL_MS) {
+    pendingSync.lastAttemptMs = millis();
+    Serial.println("[SYNC RETRY] Retrying pending completion report...");
+    if (sendCompletionToBackend(pendingSync.dispensingId, pendingSync.usn,
+                                pendingSync.actualQuantity, pendingSync.success)) {
+      pendingSync.hasPending = false;
+    }
+  }
 }
 
 // ===================================================================================
-// Dispensing Execution Logic
+// Dispensing Workflow & Safety State Machine
 // ===================================================================================
 
-void startDispensing(String dispensingId, String usn, float targetQty) {
+bool startDispensing(const String& dispensingId, const String& usn, float targetQty) {
   if (currentState == STATE_DISPENSING) {
     Serial.println("[Warning] Dispensing already active! Request ignored.");
-    return;
+    return false;
   }
 
-  // Safety volume validation
-  if (targetQty <= 0) {
+  if (targetQty <= 0.0f) {
     Serial.println("[Error] Invalid target quantity <= 0 mL. Aborting.");
-    return;
+    return false;
   }
+
   if (targetQty > MAX_SAFE_VOLUME_ML) {
-    Serial.printf("[Safety Notice] Clamping requested %.1f mL to maximum safety limit %.1f mL\n", 
+    Serial.printf("[Safety Notice] Clamping %.1f mL to max safe limit %.1f mL\n",
                   targetQty, MAX_SAFE_VOLUME_ML);
     targetQty = MAX_SAFE_VOLUME_ML;
   }
@@ -306,93 +427,137 @@ void startDispensing(String dispensingId, String usn, float targetQty) {
   currentDispensingId = dispensingId;
   currentUsn          = usn;
   targetVolume_mL     = targetQty;
-  actualVolume_mL     = 0.0;
+  actualVolume_mL     = 0.0f;
 
-  // Reset pulse counter atomically
-  noInterrupts();
-  pulseCount = 0;
-  interrupts();
+  resetPulseCount();
+  lastObservedPulses = 0;
 
-  dispenseStartTime = millis();
-  currentState      = STATE_DISPENSING;
+  unsigned long now  = millis();
+  dispenseStartTime  = now;
+  lastPulseTime      = now;
+  currentState       = STATE_DISPENSING;
 
-  // Turn Pump ON
   setPump(true);
-  Serial.printf("[DISPENSING STARTED] Target: %.1f mL | Watchdog Timeout: %lu s\n", 
-                targetVolume_mL, MAX_DISPENSE_TIME_MS / 1000);
+  Serial.printf("[DISPENSING STARTED] Target: %.1f mL | Timeout: %lu s | No-flow limit: %lu s\n",
+                targetVolume_mL, MAX_DISPENSE_TIME_MS / 1000, NO_FLOW_TIMEOUT_MS / 1000);
+  return true;
 }
 
 void processDispensing() {
-  unsigned long currentPulses;
-  noInterrupts();
-  currentPulses = pulseCount;
-  interrupts();
+  unsigned long currentPulses = readPulseCount();
+  unsigned long now           = millis();
+  unsigned long elapsedMs     = now - dispenseStartTime;
 
-  actualVolume_mL = calculateVolumeML(currentPulses);
-  unsigned long elapsedMs = millis() - dispenseStartTime;
-
-  // Stream live flow meter progress to Serial every 500 ms
-  static unsigned long lastLog = 0;
-  if (millis() - lastLog > 500) {
-    lastLog = millis();
-    Serial.printf("   💧 [FLOW METER] Pulses: %lu | Volume: %.1f mL / %.1f mL | Time: %.1fs\n",
-                  currentPulses, actualVolume_mL, targetVolume_mL, elapsedMs / 1000.0);
+  if (currentPulses > lastObservedPulses) {
+    lastObservedPulses = currentPulses;
+    lastPulseTime      = now;
   }
 
-  // 1. Success condition: Target volume reached!
-  if (actualVolume_mL >= targetVolume_mL) {
-    Serial.println("\n🎯 [TARGET REACHED] Target volume dispensed successfully!");
+  actualVolume_mL = calculateVolumeML(currentPulses);
+
+  // Progress log every 500 ms
+  static unsigned long lastLog = 0;
+  if (now - lastLog >= 500) {
+    lastLog = now;
+    Serial.printf("   [FLOW] Pulses: %lu | Volume: %.1f / %.1f mL | Time: %.1fs\n",
+                  currentPulses, actualVolume_mL, targetVolume_mL, elapsedMs / 1000.0f);
+  }
+
+  // 1. Target volume reached (or hard max safety volume reached)
+  if (actualVolume_mL >= targetVolume_mL || actualVolume_mL >= MAX_SAFE_VOLUME_ML) {
     setPump(false);
+    Serial.println("\n[TARGET REACHED] Target volume dispensed. Stopping pump.");
     currentState = STATE_COMPLETE;
     return;
   }
 
-  // 2. Safety condition: 15-second watchdog cutoff!
-  if (elapsedMs >= MAX_DISPENSE_TIME_MS) {
-    Serial.println("\n⚠️ [SAFETY CUTOFF] Maximum dispensing time exceeded! Emergency pump shutoff.");
+  // 2. No-flow / dry-run / disconnected sensor protection
+  if (now - lastPulseTime >= NO_FLOW_TIMEOUT_MS) {
     setPump(false);
+    Serial.println("\n[NO-FLOW SAFETY CUTOFF] No water pulses detected! Check water tank & sensor.");
+    currentState = STATE_ERROR_NO_FLOW;
+    return;
+  }
+
+  // 3. Maximum runtime watchdog
+  if (elapsedMs >= MAX_DISPENSE_TIME_MS) {
+    setPump(false);
+    Serial.println("\n[TIMEOUT SAFETY CUTOFF] Maximum dispense time exceeded! Pump stopped.");
     currentState = STATE_ERROR_TIMEOUT;
     return;
   }
 }
 
 // ===================================================================================
-// Local Web Server Endpoints (for direct testing or local push commands)
+// Local HTTP Endpoints (/dispense, /status, /stop)
 // ===================================================================================
 
 void handleDirectDispense() {
-  if (localServer.hasArg("plain") == false) {
-    localServer.send(400, "application/json", "{\"error\":\"Missing body\"}");
+  if (!localServer.hasArg("plain")) {
+    localServer.send(400, "application/json", "{\"success\":false,\"error\":\"Missing JSON body\"}");
     return;
   }
 
   StaticJsonDocument<256> doc;
   DeserializationError err = deserializeJson(doc, localServer.arg("plain"));
   if (err) {
-    localServer.send(400, "application/json", "{\"error\":\"Invalid JSON\"}");
+    localServer.send(400, "application/json", "{\"success\":false,\"error\":\"Invalid JSON\"}");
     return;
   }
-
-  String id    = doc["dispensingId"] | ("job_" + String(millis()));
-  String usn   = doc["usn"] | "DIRECT_USER";
-  float target = doc["targetQuantity"] | 200.0;
 
   if (currentState == STATE_DISPENSING) {
-    localServer.send(409, "application/json", "{\"error\":\"Dispenser currently busy\"}");
+    localServer.send(409, "application/json", "{\"success\":false,\"error\":\"Dispenser busy\"}");
     return;
   }
 
-  localServer.send(200, "application/json", "{\"status\":\"Accepted\",\"target\": " + String(target) + "}");
-  startDispensing(id, usn, target);
+  if (!doc.containsKey("targetQuantity")) {
+    localServer.send(400, "application/json", "{\"success\":false,\"error\":\"targetQuantity is required\"}");
+    return;
+  }
+
+  float target = doc["targetQuantity"].as<float>();
+  if (target <= 0.0f || target > MAX_SAFE_VOLUME_ML) {
+    localServer.send(400, "application/json",
+                     "{\"success\":false,\"error\":\"targetQuantity must be between 1 and 500 mL\"}");
+    return;
+  }
+
+  String id  = doc["dispensingId"] | String("");
+  if (id.length() == 0) id = "direct_" + String(millis());
+  String usn = doc["usn"] | "DIRECT_USER";
+
+  if (id == lastHandledId) {
+    localServer.send(409, "application/json", "{\"success\":false,\"error\":\"Duplicate dispensingId\"}");
+    return;
+  }
+
+  if (startDispensing(id, usn, target)) {
+    StaticJsonDocument<192> resp;
+    resp["success"]      = true;
+    resp["status"]       = "Accepted";
+    resp["dispensingId"] = id;
+    resp["target"]       = target;
+    String out;
+    serializeJson(resp, out);
+    localServer.send(200, "application/json", out);
+  } else {
+    localServer.send(500, "application/json", "{\"success\":false,\"error\":\"Failed to start dispensing\"}");
+  }
 }
 
 void handleStatus() {
-  StaticJsonDocument<256> doc;
-  doc["state"]            = (currentState == STATE_DISPENSING) ? "Dispensing" : "Idle";
+  unsigned long pulses = readPulseCount();
+  StaticJsonDocument<384> doc;
+  doc["state"]            = stateToString(currentState);
+  doc["dispensingId"]     = currentDispensingId;
+  doc["usn"]              = currentUsn;
   doc["currentVolume_mL"] = actualVolume_mL;
   doc["targetVolume_mL"]  = targetVolume_mL;
-  doc["pulses"]           = pulseCount;
+  doc["pulses"]           = pulses;
   doc["calibration"]      = PULSES_PER_LITRE;
+  doc["wifiConnected"]    = (WiFi.status() == WL_CONNECTED);
+  doc["ip"]               = (WiFi.status() == WL_CONNECTED) ? WiFi.localIP().toString() : "";
+  doc["pendingSync"]      = pendingSync.hasPending;
 
   String output;
   serializeJson(doc, output);
@@ -401,9 +566,17 @@ void handleStatus() {
 
 void handleEmergencyStop() {
   setPump(false);
-  currentState = STATE_IDLE;
-  localServer.send(200, "application/json", "{\"status\":\"Pump halted immediately\"}");
-  Serial.println("🛑 [EMERGENCY STOP] Commanded via HTTP.");
+  bool wasDispensing = (currentState == STATE_DISPENSING);
+
+  if (wasDispensing) {
+    actualVolume_mL = calculateVolumeML(readPulseCount());
+    currentState    = STATE_ERROR_STOPPED;
+  } else {
+    currentState = STATE_IDLE;
+  }
+
+  localServer.send(200, "application/json", "{\"success\":true,\"status\":\"Pump halted immediately\"}");
+  Serial.println("[EMERGENCY STOP] Commanded via HTTP /stop.");
 }
 
 // ===================================================================================
@@ -415,41 +588,40 @@ void setup() {
   delay(1000);
 
   Serial.println("\n=======================================================");
-  Serial.println("   FOODSENSE - ESP32 AUTOMATIC WATER DISPENSER      ");
+  Serial.println("   FOODSENSE - ESP32 AUTOMATIC WATER DISPENSER         ");
   Serial.println("=======================================================");
 
-  // Initialize GPIO pins to safe defaults
+  // Glitch-free initialization: write OFF state BEFORE setting pinMode OUTPUT
+  digitalWrite(PUMP_RELAY_PIN, RELAY_ACTIVE_LOW ? HIGH : LOW);
   pinMode(PUMP_RELAY_PIN, OUTPUT);
-  pinMode(STATUS_LED_PIN, OUTPUT);
-  setPump(false); // Make sure pump is strictly OFF at boot!
 
-  // Configure Flow Sensor GPIO with Pullup & Hardware Interrupt
-  pinMode(FLOW_SENSOR_PIN, INPUT_PULLUP);
+  digitalWrite(STATUS_LED_PIN, LOW);
+  pinMode(STATUS_LED_PIN, OUTPUT);
+  setPump(false);
+
+  // Use INPUT (NOT INPUT_PULLUP) because external 1k + 1.8k voltage divider sets logic levels
+  pinMode(FLOW_SENSOR_PIN, INPUT);
   attachInterrupt(digitalPinToInterrupt(FLOW_SENSOR_PIN), pulseCounterISR, RISING);
-  Serial.printf("[INIT] Flow sensor attached on GPIO %d (RISING interrupt)\n", FLOW_SENSOR_PIN);
+  Serial.printf("[INIT] Flow sensor on GPIO %d (INPUT, RISING interrupt)\n", FLOW_SENSOR_PIN);
   Serial.printf("[INIT] Calibration factor: %.1f pulses/L\n", PULSES_PER_LITRE);
 
-  // Connect to Wi-Fi
   connectToWiFi();
 
-  // Setup Local Web Server routes
   localServer.on("/dispense", HTTP_POST, handleDirectDispense);
-  localServer.on("/status", HTTP_GET, handleStatus);
-  localServer.on("/stop", HTTP_POST, handleEmergencyStop);
+  localServer.on("/status",   HTTP_GET,  handleStatus);
+  localServer.on("/stop",     HTTP_POST, handleEmergencyStop);
   localServer.begin();
-  Serial.println("[INIT] Local HTTP server active on port 80.");
-
+  Serial.println("[INIT] Local HTTP server active on port 80 (/dispense, /status, /stop).");
   Serial.println("[SYSTEM READY] Waiting for student dispensing requests...\n");
 }
 
 void loop() {
-  // Listen for local HTTP calls
   localServer.handleClient();
 
-  // Finite State Machine
   switch (currentState) {
     case STATE_IDLE:
-      // Poll backend every 1.5 seconds for newly queued jobs
+      maintainWiFi();
+      processPendingSync();
       if (millis() - lastPollTime >= POLL_INTERVAL_MS) {
         lastPollTime = millis();
         checkPendingJob();
@@ -461,55 +633,43 @@ void loop() {
       break;
 
     case STATE_COMPLETE: {
-      delay(500); // Allow fluid inertia to settle
-      unsigned long finalPulses;
-      noInterrupts();
-      finalPulses = pulseCount;
-      interrupts();
+      // Short settle window to capture residual flow inertia after pump cutoff
+      delay(400);
+      unsigned long finalPulses = readPulseCount();
       actualVolume_mL = calculateVolumeML(finalPulses);
 
       Serial.println("\n=======================================================");
-      Serial.println("✅ [DISPENSING SUMMARY]");
-      Serial.printf("   Target:   %.1f mL\n", targetVolume_mL);
-      Serial.printf("   Actual:   %.1f mL (Measured via Flow Sensor)\n", actualVolume_mL);
-      Serial.printf("   Pulses:   %lu\n", finalPulses);
+      Serial.println("[DISPENSING COMPLETE]");
+      Serial.printf("   Target: %.1f mL | Actual: %.1f mL | Pulses: %lu\n",
+                    targetVolume_mL, actualVolume_mL, finalPulses);
       Serial.println("=======================================================");
 
-      // Sync completed transaction with backend
-      reportCompletion(currentDispensingId, currentUsn, actualVolume_mL, true);
+      reportOrQueueCompletion(currentDispensingId, currentUsn, actualVolume_mL, true);
       currentState = STATE_IDLE;
       break;
     }
 
-    case STATE_ERROR_TIMEOUT: {
+    case STATE_ERROR_TIMEOUT:
+    case STATE_ERROR_NO_FLOW:
+    case STATE_ERROR_STOPPED: {
       setPump(false);
-      unsigned long finalPulses;
-      noInterrupts();
-      finalPulses = pulseCount;
-      interrupts();
+      unsigned long finalPulses = readPulseCount();
       actualVolume_mL = calculateVolumeML(finalPulses);
 
-      Serial.println("❌ [DISPENSING FAILED] Timeout reached before target volume.");
-      reportCompletion(currentDispensingId, currentUsn, actualVolume_mL, false);
+      Serial.printf("[DISPENSING FAILED - %s] Actual: %.1f mL | Pulses: %lu\n",
+                    stateToString(currentState), actualVolume_mL, finalPulses);
+      reportOrQueueCompletion(currentDispensingId, currentUsn, actualVolume_mL, false);
       currentState = STATE_IDLE;
       break;
     }
 
     default:
+      setPump(false);
       currentState = STATE_IDLE;
       break;
   }
 
-  // Auto-reconnect Wi-Fi if dropped while idle
-  if (WiFi.status() != WL_CONNECTED && currentState == STATE_IDLE) {
-    static unsigned long lastWifiRetry = 0;
-    if (millis() - lastWifiRetry > 10000) {
-      lastWifiRetry = millis();
-      connectToWiFi();
-    }
-  }
-
-  delay(20);
+  delay(10);
 }
 ```
 
