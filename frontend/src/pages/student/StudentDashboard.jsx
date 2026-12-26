@@ -24,6 +24,7 @@ const StudentDashboard = () => {
   
   const [predictionLoading, setPredictionLoading] = useState(false);
   const [predictionResult, setPredictionResult] = useState(null);
+  const [predictionNote, setPredictionNote] = useState(null);
   const [predictionError, setPredictionError] = useState(null);
   const [isServing, setIsServing] = useState(false);
   const [serveSuccess, setServeSuccess] = useState(false);
@@ -94,6 +95,7 @@ const StudentDashboard = () => {
       setSelectedSession(null);
       setSelectedFoodItem(null);
       setPredictionResult(null);
+      setPredictionNote(null);
   };
 
   const handleFoodItemSelect = async (session, foodItem) => {
@@ -104,6 +106,7 @@ const StudentDashboard = () => {
       setPredictionLoading(true);
       setPredictionError(null);
       setPredictionResult(null);
+      setPredictionNote(null);
       const payload = {
         usn: student.usn,
         mealType: session.type,
@@ -112,6 +115,7 @@ const StudentDashboard = () => {
       const predRes = await studentService.predictQuantity(payload);
       if (predRes.data && predRes.data.success) {
         setPredictionResult(predRes.data.data.predictedQuantity);
+        setPredictionNote(predRes.data.data.adjustmentNote || null);
       } else {
         setPredictionError(predRes.data?.message || 'Failed to get prediction.');
       }
@@ -454,6 +458,11 @@ const StudentDashboard = () => {
                     <p className="text-secondary">{selectedFoodItem ? 'Prediction failed' : 'Select a food or water item first'}</p>
                   )}
                   <p className="text-xs text-indigo-400 mt-2 font-medium uppercase tracking-wider">Powered by FoodSense ML</p>
+                  {predictionNote && (
+                    <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1 mt-2">
+                      {predictionNote}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="flex flex-col items-end">
