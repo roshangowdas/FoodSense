@@ -516,16 +516,31 @@ const applyMocks = (Student, MealHistory, Prediction, WasteRecord, DispensingRec
             return dispensingRecords.find(r => String(r._id) === String(id)) || null;
         };
 
+        const matchesDispenseFilter = (r, filter) => {
+            if (!filter) return true;
+            if (filter.usn && r.usn !== filter.usn.toUpperCase()) return false;
+            if (filter.status) {
+                if (typeof filter.status === 'object' && Array.isArray(filter.status.$in)) {
+                    if (!filter.status.$in.includes(r.status)) return false;
+                } else if (r.status !== filter.status) {
+                    return false;
+                }
+            }
+            if (filter.timestamp) {
+                const ts = new Date(r.timestamp).getTime();
+                if (filter.timestamp.$gte && ts < new Date(filter.timestamp.$gte).getTime()) return false;
+                if (filter.timestamp.$lt && ts >= new Date(filter.timestamp.$lt).getTime()) return false;
+            }
+            return true;
+        };
+
         DispensingRecord.findOne = function(filter) {
-            let matches = dispensingRecords.filter(r => {
-                let match = true;
-                if (filter.usn && r.usn !== filter.usn.toUpperCase()) match = false;
-                if (filter.status && r.status !== filter.status) match = false;
-                return match;
-            });
+            const matches = dispensingRecords.filter(r => matchesDispenseFilter(r, filter));
             return {
-                sort: function() {
-                    return matches.length > 0 ? matches[matches.length - 1] : null;
+                sort: function(sortSpec) {
+                    if (matches.length === 0) return null;
+                    if (sortSpec && sortSpec.timestamp === 1) return matches[0];
+                    return matches[matches.length - 1];
                 },
                 then: function(resolve) {
                     resolve(matches.length > 0 ? matches[matches.length - 1] : null);
@@ -533,9 +548,22 @@ const applyMocks = (Student, MealHistory, Prediction, WasteRecord, DispensingRec
             };
         };
 
+        DispensingRecord.findOneAndUpdate = async function(filter, update, options = {}) {
+            let matches = dispensingRecords.filter(r => matchesDispenseFilter(r, filter));
+            if (matches.length === 0) return null;
+            if (options.sort && options.sort.timestamp === 1) {
+                matches.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+            }
+            const target = matches[0];
+            if (update && update.$set) {
+                Object.assign(target, update.$set);
+            }
+            return target;
+        };
+
         DispensingRecord.updateMany = async function(filter, update) {
             dispensingRecords.forEach(r => {
-                if (!filter.status || r.status === filter.status) {
+                if (matchesDispenseFilter(r, filter)) {
                     if (update.$set) Object.assign(r, update.$set);
                 }
             });

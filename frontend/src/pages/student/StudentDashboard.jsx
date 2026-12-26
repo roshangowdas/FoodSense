@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardBody, CardHeader } from '../../components/Card';
 import Table from '../../components/Table';
@@ -8,7 +8,7 @@ import { studentService, dispenseService } from '../../services/api';
 import { StudentContext } from '../../context/StudentContext';
 import Modal from '../../components/Modal';
 import Button from '../../components/Button';
-import { User, Calendar, BookOpen, Utensils, TrendingUp, Cpu, Plus, ArrowLeft } from 'lucide-react';
+import { User, Calendar, BookOpen, Utensils, TrendingUp, Cpu, Plus, ArrowLeft, OctagonAlert } from 'lucide-react';
 
 const StudentDashboard = () => {
   const [loading, setLoading] = useState(true);
@@ -30,6 +30,7 @@ const StudentDashboard = () => {
   const [dispenseStatusText, setDispenseStatusText] = useState('');
   const [actualDispensed, setActualDispensed] = useState(null);
   const [dispenseError, setDispenseError] = useState(null);
+  const emergencyStopRef = useRef(false);
   
   const [isMoreFoodModalOpen, setIsMoreFoodModalOpen] = useState(false);
   const [extraFoodItem, setExtraFoodItem] = useState('');
@@ -124,6 +125,7 @@ const StudentDashboard = () => {
 
   const handleServeIot = async () => {
     if (!predictionResult || !selectedSession || !selectedFoodItem || isServing) return;
+    emergencyStopRef.current = false;
     setIsServing(true);
     setDispenseError(null);
     setServeSuccess(false);
@@ -153,8 +155,9 @@ const StudentDashboard = () => {
       let completed = false;
       let finalActual = null;
 
-      while (attempts < 15 && !completed) {
+      while (attempts < 15 && !completed && !emergencyStopRef.current) {
         await new Promise(resolve => setTimeout(resolve, 1000));
+        if (emergencyStopRef.current) break;
         attempts++;
 
         try {
@@ -165,11 +168,18 @@ const StudentDashboard = () => {
             finalActual = job.actualQuantity;
             break;
           } else if (job && job.status === 'Failed') {
-            throw new Error('Dispensing failed or timed out on ESP32.');
+            throw new Error('Dispensing failed, timed out, or was stopped.');
           }
         } catch (pollErr) {
+          if (pollErr.message === 'Dispensing failed, timed out, or was stopped.') {
+            throw pollErr;
+          }
           console.warn('Poll status notice:', pollErr.message);
         }
+      }
+
+      if (emergencyStopRef.current) {
+        return;
       }
 
       // If physical ESP32 or simulator is not connected during standalone testing,
@@ -204,6 +214,20 @@ const StudentDashboard = () => {
       const errMsg = err.response?.data?.message || err.message || 'Failed to complete dispensing transaction.';
       setDispenseError(errMsg);
       setTimeout(() => setDispenseError(null), 6000);
+    } finally {
+      setIsServing(false);
+    }
+  };
+
+  const handleEmergencyStop = async () => {
+    emergencyStopRef.current = true;
+    try {
+      await dispenseService.emergencyStop();
+      setDispenseStatusText('');
+      setDispenseError('Dispensing halted via Emergency Stop.');
+      setTimeout(() => setDispenseError(null), 6000);
+    } catch (err) {
+      setDispenseError(err.response?.data?.message || 'Failed to send Emergency Stop.');
     } finally {
       setIsServing(false);
     }
@@ -450,15 +474,26 @@ const StudentDashboard = () => {
                     {dispenseError}
                   </p>
                 )}
-                <button
-                  onClick={handleServeIot}
-                  disabled={predictionLoading || !predictionResult || isServing}
-                  className="flex items-center gap-2 px-6 py-3 text-white font-medium rounded-md transition-all disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shadow-md hover:shadow-lg transform active:scale-95"
-                  style={{ backgroundColor: 'var(--primary-color)' }}
-                >
-                  <Cpu size={18} />
-                  {isServing ? 'Dispensing...' : 'Serve via IoT Device'}
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    onClick={handleServeIot}
+                    disabled={predictionLoading || !predictionResult || isServing}
+                    className="flex items-center gap-2 px-6 py-3 text-white font-medium rounded-md transition-all disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shadow-md hover:shadow-lg transform active:scale-95"
+                    style={{ backgroundColor: 'var(--primary-color)' }}
+                  >
+                    <Cpu size={18} />
+                    {isServing ? 'Dispensing...' : 'Serve via IoT Device'}
+                  </button>
+                  {isServing && (
+                    <button
+                      onClick={handleEmergencyStop}
+                      className="flex items-center gap-2 px-4 py-3 bg-red-600 hover:bg-red-700 text-white font-medium rounded-md transition-all whitespace-nowrap shadow-md hover:shadow-lg transform active:scale-95"
+                    >
+                      <OctagonAlert size={18} />
+                      Emergency Stop
+                    </button>
+                  )}
+                </div>
               </div>
             </CardBody>
           </Card>

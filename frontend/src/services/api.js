@@ -45,6 +45,9 @@ export const dispenseService = {
   },
   completeDispense: async (payload) => {
     return api.post('/dispense/complete', payload);
+  },
+  emergencyStop: async () => {
+    return api.post('/dispense/emergency-stop');
   }
 };
 

@@ -10,6 +10,11 @@ const dispensingRecordSchema = new mongoose.Schema({
         type: String,
         required: [true, 'Food Item is required']
     },
+    mealType: {
+        type: String,
+        enum: ['Morning', 'Afternoon', 'Night', 'Snack'],
+        default: 'Morning'
+    },
     targetQuantity: {
         type: Number,
         required: [true, 'Target Quantity is required']
@@ -20,7 +25,7 @@ const dispensingRecordSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ['Pending', 'Completed', 'Failed'],
+        enum: ['Pending', 'InProgress', 'Completed', 'Failed'],
         default: 'Completed'
     },
     timestamp: {

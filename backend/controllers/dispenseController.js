@@ -7,10 +7,29 @@ const axios = require('axios');
  * Controller for ESP32 Automatic Water Dispenser Integration
  */
 
+const STALE_JOB_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes
+
+/**
+ * Mark stale Pending / InProgress jobs older than 2 minutes as Failed
+ * so students are not blocked by disconnected IoT devices.
+ */
+async function cleanupStaleJobs() {
+    const staleCutoff = new Date(Date.now() - STALE_JOB_TIMEOUT_MS);
+    await DispensingRecord.updateMany(
+        {
+            status: { $in: ['Pending', 'InProgress'] },
+            timestamp: { $lt: staleCutoff }
+        },
+        { $set: { status: 'Failed' } }
+    );
+}
+
 // POST /api/dispense/request
 // Student or frontend initiates dispensing
 exports.requestDispense = async (req, res) => {
     try {
+        await cleanupStaleJobs();
+
         let { usn, targetQuantity, mealType, foodItem } = req.body;
 
         if (!usn || targetQuantity === undefined || targetQuantity === null) {
@@ -52,7 +71,7 @@ exports.requestDispense = async (req, res) => {
         // Prevent duplicate concurrent requests for the same student
         const recentPending = await DispensingRecord.findOne({
             usn: normalizedUsn,
-            status: 'Pending',
+            status: { $in: ['Pending', 'InProgress'] },
             timestamp: { $gte: new Date(Date.now() - 30 * 1000) } // Last 30 seconds
         });
 
@@ -79,10 +98,11 @@ exports.requestDispense = async (req, res) => {
 
         const item = foodItem || 'Water';
 
-        // Create Pending Dispensing Record
+        // Create Pending Dispensing Record (preserving mealType)
         const record = await DispensingRecord.create({
             usn: normalizedUsn,
             foodItem: item,
+            mealType,
             targetQuantity: qty,
             actualQuantity: 0,
             status: 'Pending',
@@ -124,15 +144,21 @@ exports.requestDispense = async (req, res) => {
 };
 
 // GET /api/dispense/pending
-// ESP32 polls this to retrieve next job
+// IoT device polls this to atomically claim the next Pending job
 exports.getPendingDispense = async (req, res) => {
     try {
-        // Find oldest pending job within the last 60 seconds
+        await cleanupStaleJobs();
+
+        // Atomically claim oldest pending job within the last 60 seconds
         const sixtySecondsAgo = new Date(Date.now() - 60 * 1000);
-        const pendingJob = await DispensingRecord.findOne({
-            status: 'Pending',
-            timestamp: { $gte: sixtySecondsAgo }
-        }).sort({ timestamp: 1 });
+        const pendingJob = await DispensingRecord.findOneAndUpdate(
+            {
+                status: 'Pending',
+                timestamp: { $gte: sixtySecondsAgo }
+            },
+            { $set: { status: 'InProgress' } },
+            { sort: { timestamp: 1 }, new: true }
+        );
 
         if (!pendingJob) {
             return res.status(200).json({
@@ -190,7 +216,7 @@ exports.completeDispense = async (req, res) => {
         if (!record && usn) {
             record = await DispensingRecord.findOne({
                 usn: usn.trim().toUpperCase(),
-                status: 'Pending'
+                status: { $in: ['Pending', 'InProgress'] }
             }).sort({ timestamp: -1 });
         }
 
@@ -215,7 +241,7 @@ exports.completeDispense = async (req, res) => {
         // If completed successfully and water was dispensed, persist to MealHistory
         if (outcomeStatus === 'Completed' && measuredQty > 0) {
             try {
-                let resolvedMealType = mealType;
+                let resolvedMealType = mealType || record.mealType;
                 if (!resolvedMealType) {
                     const hour = new Date().getHours();
                     if (hour < 11) resolvedMealType = 'Morning';
@@ -299,9 +325,9 @@ exports.getDispenseStatus = async (req, res) => {
 // POST /api/dispense/emergency-stop
 exports.emergencyStop = async (req, res) => {
     try {
-        // Cancel all pending jobs
+        // Cancel all pending and in-progress jobs
         await DispensingRecord.updateMany(
-            { status: 'Pending' },
+            { status: { $in: ['Pending', 'InProgress'] } },
             { $set: { status: 'Failed' } }
         );
 
